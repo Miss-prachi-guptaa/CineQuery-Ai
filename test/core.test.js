@@ -156,3 +156,14 @@ test("rule planner understands decades and recency", () => {
   assert.equal(n.sort, "newest");
   assert.ok(n.filters.yearFrom >= new Date().getFullYear() - 3);
 });
+
+test("the same person spelled differently across datasets is one entity", () => {
+  const c = createCatalog([
+    { title: "A", source: "synthetic", director: "Bong Joon-ho", actors: ["Song Kang-ho"], genre: ["Drama"] },
+    { title: "B", source: "synthetic", director: "Bong Joon-ho", actors: [], genre: ["Drama"] },
+    { title: "C", source: "tmdb", director: "Bong Joon Ho", actors: ["Song Kang Ho"], genre: ["Thriller"] },
+  ]);
+  assert.equal(c.byTitle.get("C").director, "Bong Joon-ho");
+  assert.deepEqual(c.byTitle.get("C").actors, ["Song Kang-ho"]);
+  assert.equal(c.resolve("person", "Bong Joon Ho").value, "Bong Joon-ho");
+});

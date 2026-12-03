@@ -127,16 +127,18 @@ flowchart LR
 
 ## Evaluation
 
-Golden set: [eval/goldens.json](eval/goldens.json), 34 questions across graph lookups, aggregations, paths, semantic, hybrid and safety. Full report: [eval/REPORT.md](eval/REPORT.md).
+Golden set: [eval/goldens.json](eval/goldens.json), 41 questions across graph lookups, aggregations, paths, semantic, hybrid and safety, on both the synthetic catalog and the real TMDB movies (year filters, "latest", "movies like Interstellar"). Full report: [eval/REPORT.md](eval/REPORT.md).
 
 | Metric | LLM planner (gpt-oss-20b via Groq) | Rule-based fallback |
 |---|---|---|
-| Plan accuracy (every field exact) | **97.1%** | 79.4% |
-| Execution accuracy (same result rows) | **95.7%** | 78.3% |
-| Semantic relevance@10 | 93.3% | 100% |
-| Planner latency p50 / p95 | 520 / 735 ms | <1 ms |
+| Plan accuracy (every field exact) | **95.1%** | 82.9% |
+| Execution accuracy (same result rows) | **93.1%** | 79.3% |
+| Semantic relevance@10 | 90.0% | 100% |
+| Planner latency p50 / p95 | 573 / 6,540 ms* | <1 ms |
 
-The LLM's one miss: *"Who directed Movie 0123?"* was planned as a movie lookup instead of a director lookup. The rule planner loses most on paths and semantic phrasing; it scores higher on relevance@10 because it embeds the whole question while the LLM sometimes embeds only the mood words. These are the kind of findings the harness exists to surface.
+All 7 real-movie questions pass with the LLM. Its two misses: *"Who are Zendaya's co-stars?"* was sent to vector search without the Zendaya filter, and *"What genres does Bong Joon-ho make most?"* exposed a data bug: TMDB spells him "Bong Joon Ho", so the name resolved to the wrong dataset's spelling. The catalog now merges names that differ only in punctuation, case or accents, and that question plans correctly (the LLM column above was measured before the fix). The rule planner loses most on paths and semantic phrasing; it scores higher on relevance@10 because it embeds the whole question while the LLM sometimes embeds only the mood words. These are the kind of findings the harness exists to surface.
+
+* p95 is inflated by Groq free-tier queueing (8k tokens/min) during the eval run; uncongested calls take 0.4–0.8 s.
 
 ```bash
 npm run eval:rules   # baseline, no API key

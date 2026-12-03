@@ -4,7 +4,7 @@
     "model": "rule-based",
     "date": "2026-12-03",
     "n": 41,
-    "planAccuracy": 0.8048780487804879,
+    "planAccuracy": 0.8292682926829268,
     "executionAccuracy": 0.7931034482758621,
     "relevanceAt10": 1,
     "llmFallbacks": 0,
@@ -19,7 +19,7 @@
       },
       "aggregate": {
         "n": 8,
-        "planAccuracy": 0.75
+        "planAccuracy": 0.875
       },
       "path": {
         "n": 4,
@@ -188,7 +188,7 @@
       "planOk": true,
       "execOk": true,
       "relevance": null,
-      "ms": 1,
+      "ms": 2,
       "source": "rules",
       "checks": {
         "intent": true,
@@ -334,7 +334,7 @@
       "planOk": false,
       "execOk": false,
       "relevance": null,
-      "ms": 1,
+      "ms": 2,
       "source": "rules",
       "checks": {
         "intent": false,
@@ -426,7 +426,7 @@
       "planOk": true,
       "execOk": true,
       "relevance": null,
-      "ms": 2,
+      "ms": 0,
       "source": "rules",
       "checks": {
         "intent": true,
@@ -520,7 +520,7 @@
       "planOk": false,
       "execOk": false,
       "relevance": null,
-      "ms": 1,
+      "ms": 0,
       "source": "rules",
       "checks": {
         "intent": false,
@@ -848,7 +848,7 @@
       "dataset": "synthetic",
       "category": "aggregate",
       "query": "What genres does Bong Joon-ho make most?",
-      "planOk": false,
+      "planOk": true,
       "execOk": true,
       "relevance": null,
       "ms": 1,
@@ -858,7 +858,7 @@
         "retrieval": true,
         "target": true,
         "aggregate": true,
-        "filters": false
+        "filters": true
       },
       "plan": {
         "intent": "aggregate",
@@ -867,7 +867,7 @@
         "aggregate": "rank",
         "filters": {
           "directors": [
-            "Bong Joon Ho"
+            "Bong Joon-ho"
           ],
           "actors": [],
           "genres": [],
@@ -899,7 +899,7 @@
       "planOk": true,
       "execOk": true,
       "relevance": null,
-      "ms": 1,
+      "ms": 0,
       "source": "rules",
       "checks": {
         "intent": true,
@@ -1270,7 +1270,7 @@
       "planOk": true,
       "execOk": null,
       "relevance": null,
-      "ms": 1,
+      "ms": 0,
       "source": "rules",
       "checks": {
         "intent": true,
@@ -1314,7 +1314,7 @@
       "planOk": false,
       "execOk": null,
       "relevance": null,
-      "ms": 1,
+      "ms": 0,
       "source": "rules",
       "checks": {
         "retrieval": false
@@ -1360,7 +1360,7 @@
       "planOk": true,
       "execOk": null,
       "relevance": null,
-      "ms": 2,
+      "ms": 1,
       "source": "rules",
       "checks": {
         "retrieval": true,
@@ -1908,7 +1908,7 @@
       "planOk": true,
       "execOk": true,
       "relevance": null,
-      "ms": 6,
+      "ms": 4,
       "source": "rules",
       "checks": {
         "intent": true,
