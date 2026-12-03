@@ -19,7 +19,8 @@ export const getEmbedding = async (text) => {
   return Array.from(output.data);
 };
 
-export const getEmbeddings = async (texts, batchSize = 32) => {
+// Small batches keep peak memory low enough for 512 MB hosts (e.g. Render free tier).
+export const getEmbeddings = async (texts, batchSize = 8) => {
   const extractor = await getExtractor();
   const out = [];
   for (let i = 0; i < texts.length; i += batchSize) {

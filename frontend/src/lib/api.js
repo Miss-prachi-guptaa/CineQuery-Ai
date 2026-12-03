@@ -1,4 +1,10 @@
-export const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+// Where the API lives:
+// - VITE_API_URL at build time wins (split deploys).
+// - The Vercel deploy only hosts the UI, so it talks to the Render API.
+// - Everywhere else (localhost, Render serving the UI itself) the API is same-origin.
+const RENDER_API = "https://cinequery-ai.onrender.com";
+const fallbackBase = typeof window !== "undefined" && window.location.hostname.endsWith(".vercel.app") ? RENDER_API : "";
+export const API_BASE = (import.meta.env.VITE_API_URL || fallbackBase).replace(/\/$/, "");
 
 export const getJson = async (path) => {
   const res = await fetch(`${API_BASE}${path}`);

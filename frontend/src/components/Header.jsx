@@ -1,7 +1,13 @@
 import { Clapperboard, Code } from "lucide-react";
 
 const Status = ({ meta, metaError }) => {
-  if (metaError) return <span className="chip border-rose-500/30 text-rose-300"><span className="h-1.5 w-1.5 rounded-full bg-rose-400" />API offline</span>;
+  if (metaError)
+    return (
+      <span className="chip border-amber-500/30 text-amber-200" title={`Retrying every few seconds. Free hosting sleeps when idle and takes about a minute to wake up. (${metaError})`}>
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
+        Waking up the API…
+      </span>
+    );
   if (!meta) return <span className="chip">Connecting…</span>;
   if (!meta.ready) return <span className="chip border-amber-500/30 text-amber-200"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />Warming up</span>;
   const g = meta.backends?.graph?.active;
