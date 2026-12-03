@@ -1,4 +1,7 @@
 node_modules/
 .env
 data/raw/
-data/processed/
+data/processed/*
+!data/processed/movies.json
+!data/processed/movies.tmdb.json
+frontend/dist/
