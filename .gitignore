@@ -5,3 +5,5 @@ data/processed/*
 !data/processed/movies.json
 !data/processed/movies.tmdb.json
 frontend/dist/
+# Precomputed vector index: lets small hosts (Render free tier, 512 MB) skip embedding at boot.
+!data/processed/embeddings.cache.json

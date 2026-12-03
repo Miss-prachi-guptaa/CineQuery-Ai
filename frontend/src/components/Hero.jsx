@@ -66,6 +66,7 @@ export default function Hero({ meta, onAsk, dataset, setDataset }) {
             </button>
           ))}
         </div>
+        {!meta && <p className="text-sm text-amber-300/80">Connecting to the API… the free host sleeps when idle, so the first visit can take about a minute. Examples appear here as soon as it answers.</p>}
         {!meta?.ready && meta && <p className="mt-3 text-sm text-amber-300/80">The API is building its vector index; examples unlock in a few seconds.</p>}
       </div>
     </section>
