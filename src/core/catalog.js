@@ -38,6 +38,29 @@ const normalizeAward = (a) => {
   return { name: a.name || null, category: a.category || null };
 };
 
+// Datasets spell the same person differently ("Bong Joon-ho" vs "Bong Joon Ho").
+// Merge names that differ only in case, accents or punctuation, keeping the
+// most frequent spelling, so a person is one graph node across datasets.
+const personKey = (s) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const unifyPeople = (movies) => {
+  const counts = new Map(); // key -> Map(spelling -> n)
+  for (const m of movies)
+    for (const p of [m.director, ...m.actors]) {
+      if (!p) continue;
+      const k = personKey(p);
+      if (!counts.has(k)) counts.set(k, new Map());
+      counts.get(k).set(p, (counts.get(k).get(p) || 0) + 1);
+    }
+  const canon = new Map();
+  for (const [k, spellings] of counts) canon.set(k, [...spellings].sort((a, b) => b[1] - a[1])[0][0]);
+  const fix = (p) => (p ? canon.get(personKey(p)) || p : p);
+  for (const m of movies) {
+    m.director = fix(m.director);
+    m.actors = [...new Set(m.actors.map(fix))];
+  }
+  return movies;
+};
+
 export const normalizeMovie = (m) => ({
   title: m.title,
   director: m.director,
@@ -90,7 +113,7 @@ const uniq = (arr) => [...new Set(arr)].sort();
 
 class Catalog {
   constructor(movies) {
-    this.movies = movies.map(normalizeMovie);
+    this.movies = unifyPeople(movies.map(normalizeMovie));
     this.byTitle = new Map(this.movies.map((m) => [m.title, m]));
     this.titleIndex = new Map(); // normalized title (and "title year") -> title
     for (const m of this.movies) {
