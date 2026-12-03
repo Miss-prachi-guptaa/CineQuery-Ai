@@ -3,6 +3,8 @@
 **Ask movie questions in plain English and get answers that need relationships, not keywords.**
 An LLM turns the question into a validated query plan, a knowledge graph and vector search retrieve the data, and a second LLM call writes a short answer that cites its sources. Every answer shows its plan, its Cypher query and per-stage timings.
 
+**Live demo:** [cine-query-ai.vercel.app](https://cine-query-ai.vercel.app) (the free API host sleeps when idle, so the first visit can take about a minute to wake up).
+
 > "Which actors worked most often with Steven Spielberg?" · "Dark sci-fi by Villeneuve" · "How is Zendaya connected to Martin Scorsese?" · follow-up: "only the Oscar winners"
 
 ![Ranked answer with citations](docs/screenshots/ranked-answer.jpg)
@@ -10,6 +12,27 @@ An LLM turns the question into a validated query plan, a knowledge graph and vec
 | Grounded answer + trace | Multi-turn follow-up | Shortest path in the graph |
 |---|---|---|
 | ![trace](docs/screenshots/trace.jpg) | ![follow-up](docs/screenshots/follow-up.jpg) | ![path](docs/screenshots/path.jpg) |
+
+---
+
+## Why use it?
+
+### The problem it solves
+Every company has structured data (customers, orders, products, documents) that people want to question in plain language. Plain LLM chat makes things up, and keyword search can't follow relationships. CineQuery is a working answer to that problem, using movies as the example domain: the LLM only *plans* the question, the data comes from a knowledge graph and vector search, and every answer cites its rows. The same architecture carries over to an e-commerce catalog, a legal document store or HR data.
+
+### Why not just ask ChatGPT?
+
+| | General LLM chat | CineQuery |
+|---|---|---|
+| Hallucination | Can invent films, credits and awards | Answers only from retrieved rows, each one cited |
+| Fresh data | Doesn't know releases after its training cutoff | Refresh the dataset (`npm run data:tmdb`) and new releases are queryable |
+| "How is X connected to Y?" | Guesses | Real shortest path through the graph, with the shared films |
+| Rankings and counts | Estimates | Exact `count()` over relationships |
+| Trust | "Trust me" | Shows the plan, the Cypher, the sources and per-stage timings, plus a measured eval |
+
+### Who it's for today
+- **Movie fans** who want answers a search box can't give: *"which actors worked most with Scorsese"*, *"best rated sci-fi from the 90s"*, *"how is Zendaya connected to DiCaprio"*, *"movies like Interstellar"*, with follow-ups that keep context.
+- **Engineers and reviewers** looking at how to build trustworthy natural-language search over a database: typed query plans, injection-safe Cypher, hybrid GraphRAG, graceful degradation and an evaluation harness.
 
 ---
 
@@ -201,6 +224,19 @@ npm run embed         # movies.json → MongoDB Atlas (then create the "movie_in
 ```
 
 ---
+
+## Product roadmap
+
+The biggest everyday movie problem isn't trivia, it's *"what should I watch tonight?"*. These features turn the engine into a tool for that, in priority order:
+
+| # | Feature | User benefit | How it builds on what exists |
+|---|---|---|---|
+| 1 | **Where to watch** | A Netflix / Prime Video / Hotstar badge on every movie, and questions like *"a good thriller on Netflix under 2 hours"* | TMDB watch-provider data (per country, including India) becomes a new graph relationship and plan filter |
+| 2 | **Hindi / Hinglish questions** | Ask the way Indian users actually type: *"koi achhi horror movie batao jo family ke saath dekh sakein"* | The LLM planner already outputs a language-neutral plan; add examples and eval goldens |
+| 3 | **Taste-based picks** | Pick 3 favourites and get new films like them, each with a reason (*"because you liked Interstellar"*) | Average the favourites' embeddings and reuse the existing vector search and "why" explanations |
+| 4 | **Group mode** | *"I like mind-benders, my friend likes comedy: what can we both enjoy?"* | Search between two taste vectors, then apply graph filters |
+| 5 | **More Indian cinema** | Bollywood, South Indian and regional films with Indian cast and crew | Extend `fetchTmdbMovies.js` with region and original-language discovery |
+| 6 | **Watchlist** | Save films and get told when they reach a streaming service you use | A small per-user store plus the "where to watch" data |
 
 ## Limitations and next steps
 
