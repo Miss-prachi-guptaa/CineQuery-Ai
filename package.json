@@ -1,14 +1,28 @@
 {
   "name": "cinequery-ai",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "version": "2.0.0",
+  "description": "GraphRAG movie search: LLM query planning over a Neo4j knowledge graph + vector search, with explainable traces and an eval harness.",
+  "main": "src/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "node src/server.js"
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "eval": "node eval/runEval.js",
+    "eval:rules": "node eval/runEval.js --rules",
+    "ingest": "node src/runIngestion.js",
+    "graph:insert": "node src/runGraphInsert.js",
+    "embed": "node src/runEmbedding.js",
+    "build:web": "npm --prefix frontend install && npm --prefix frontend run build",
+    "dev:web": "npm --prefix frontend run dev"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "graphrag",
+    "neo4j",
+    "vector-search",
+    "llm",
+    "rag"
+  ],
+  "author": "Prachi Gupta",
   "license": "ISC",
   "type": "module",
   "dependencies": {
@@ -17,15 +31,12 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.1",
     "express": "^5.2.1",
-    "mongoose": "^9.4.1",
+    "mongodb": "^7.9.1",
     "neo4j-driver": "^6.0.1",
     "node-fetch": "^3.3.2",
-    "pdf-parse": "^2.4.5",
     "pdfjs-dist": "^5.6.205"
   },
-  "devDependencies": {
-    "autoprefixer": "^10.5.0",
-    "postcss": "^8.5.14",
-    "tailwindcss": "^4.2.4"
+  "engines": {
+    "node": ">=20"
   }
 }

@@ -1,33 +1,15 @@
+// Step 2 of the offline pipeline: movies.json -> Neo4j knowledge graph.
+// Usage: npm run graph:insert
 import fs from "fs";
-import dotenv from "dotenv";
-import { insertMovie } from "./modules/graph/graphInserter.js";
+import { config } from "./config/env.js";
+import { insertMovies } from "./modules/graph/graphInserter.js";
 
-dotenv.config();
-
-
-
-const runGraphInsert = async () => {
-  try {
-    // ✅ Read extracted JSON
-    const movies = JSON.parse(
-      fs.readFileSync("data/processed/movies.json")
-    );
-
-    console.log(`🚀 Total movies: ${movies.length}`);
-
-    // ✅ Insert into Neo4j
-    for (let i = 0; i < movies.length; i++) {
-      console.log(`📥 Inserting ${i + 1}/${movies.length}`);
-
-      await insertMovie(movies[i]);
-    }
-
-    console.log("🎉 Graph insertion complete!");
-
-  } catch (err) {
-    console.error("❌ Graph Insert Error:", err);
-  }
-};
-
-// node src/runGraphInsert.js
-runGraphInsert();
+const movies = JSON.parse(fs.readFileSync(config.dataPath, "utf8"));
+console.log(`Inserting ${movies.length} movies into Neo4j…`);
+const t = Date.now();
+insertMovies(movies, { onProgress: (n, total) => console.log(`  ${n}/${total}`) })
+  .then(() => console.log(`Done in ${Date.now() - t} ms`))
+  .catch((err) => {
+    console.error("Graph insert failed:", err.message);
+    process.exit(1);
+  });

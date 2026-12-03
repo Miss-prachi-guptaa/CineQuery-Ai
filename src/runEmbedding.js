@@ -1,59 +1,38 @@
+// Step 3 of the offline pipeline: movies.json -> embeddings -> MongoDB Atlas.
+// Usage: npm run embed
+// (Not needed for local mode: the in-memory vector index builds and caches its own embeddings.)
 import fs from "fs";
-import dotenv from "dotenv";
-
-dotenv.config();
-
-// movies.json
-//    ↓
-// Build Semantic Text
-//    ↓
-// Generate Embedding
-//    ↓
-// Store Embedding in MongoDB
-//    ↓
-// Vector Search Ready
-
+import { MongoClient } from "mongodb";
+import { config } from "./config/env.js";
+import { normalizeMovie } from "./core/catalog.js";
 import { buildEmbeddingText } from "./modules/vector/embeddingBuilder.js";
-import { getEmbedding } from "./modules/vector/embeddingService.js";
-import { storeMovieEmbedding } from "./modules/vector/vectorStore.js";
+import { getEmbeddings, EMBEDDING_MODEL } from "./modules/vector/embeddingService.js";
 
-const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+const run = async () => {
+  const movies = JSON.parse(fs.readFileSync(config.dataPath, "utf8")).map(normalizeMovie);
+  console.log(`Embedding ${movies.length} movies with ${EMBEDDING_MODEL}…`);
+  const vectors = await getEmbeddings(movies.map(buildEmbeddingText));
 
-const runEmbedding = async () => {
+  const client = new MongoClient(config.mongoUri);
+  await client.connect();
   try {
-    // ✅ Read extracted movies
-    const movies = JSON.parse(
-      fs.readFileSync("data/processed/movies.json")
-    );
-
-    console.log(`🚀 Total movies: ${movies.length}`);
-
-    for (let i = 0; i < movies.length; i++) {
-      const movie = movies[i];
-
-      console.log(`🎬 Processing ${i + 1}/${movies.length}: ${movie.title}`);
-
-      // ✅ Build semantic text
-      const text = buildEmbeddingText(movie);
-
-      // ✅ Generate embedding
-      const embedding = await getEmbedding(text);
-
-      // ✅ Store in MongoDB
-      await storeMovieEmbedding(movie, embedding);
-
-      console.log(`✅ Stored embedding for ${movie.title}`);
-
-      // ⏱ Delay to avoid rate limit
-      await delay(2000);
-    }
-
-    console.log("🎉 Embedding pipeline completed!");
-
-  } catch (err) {
-    console.error("❌ Embedding Error:", err);
+    const col = client.db(config.mongoDb).collection("movies");
+    const ops = movies.map((m, i) => ({
+      updateOne: {
+        filter: { title: m.title },
+        update: { $set: { title: m.title, director: m.director, genre: m.genres, themes: m.themes, embedding: vectors[i], model: EMBEDDING_MODEL } },
+        upsert: true,
+      },
+    }));
+    const r = await col.bulkWrite(ops, { ordered: false });
+    console.log(`Upserted ${r.upsertedCount}, updated ${r.modifiedCount}.`);
+    console.log('Create an Atlas Vector Search index "movie_index": { "fields": [ { "type": "vector", "path": "embedding", "numDimensions": 384, "similarity": "cosine" }, { "type": "filter", "path": "title" } ] }');
+  } finally {
+    await client.close();
   }
 };
 
-//   node src/runEmbedding.js
-runEmbedding();
+run().catch((err) => {
+  console.error("Embedding pipeline failed:", err.message);
+  process.exit(1);
+});

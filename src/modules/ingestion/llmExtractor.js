@@ -5,7 +5,7 @@ import dotenv from "dotenv";
 dotenv.config({});
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
-console.log("API KEY LOADED:", process.env.GROQ_API_KEY);
+
 
 // 🧹 Clean LLM output
 const cleanJSON = (text) => {
@@ -67,7 +67,7 @@ ${batch.join("\n")}
           Authorization: `Bearer ${GROQ_API_KEY}`,
         },
         body: JSON.stringify({
-          model: "llama-3.1-8b-instant",
+          model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
           messages: [
             { role: "user", content: prompt }
           ],

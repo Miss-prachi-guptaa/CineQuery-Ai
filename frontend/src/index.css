@@ -1,3 +1,21 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html { color-scheme: dark; }
+  body { @apply bg-ink-950 text-zinc-100 font-sans antialiased; }
+  ::selection { @apply bg-rose-500/40; }
+}
+
+@layer components {
+  .card { @apply rounded-2xl border border-white/[0.07] bg-ink-900/80; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-xs text-zinc-300; }
+  .tab { @apply rounded-lg px-3 py-1.5 text-sm text-zinc-400 transition hover:text-zinc-100; }
+  .tab-active { @apply bg-white/10 text-white; }
+  .btn { @apply inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-50; }
+  .label { @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500; }
+}
+
+.scrollbar-thin::-webkit-scrollbar { height: 6px; width: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #2b2b3b; border-radius: 6px; }
