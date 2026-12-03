@@ -3,4 +3,5 @@ node_modules/
 data/raw/
 data/processed/*
 !data/processed/movies.json
+!data/processed/movies.tmdb.json
 frontend/dist/

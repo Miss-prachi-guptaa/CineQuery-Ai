@@ -3,20 +3,20 @@ import { X, Route, Film } from "lucide-react";
 import { getJson } from "../lib/api";
 import { TYPE_COLORS, initials } from "../lib/ui";
 
-export default function EntityDrawer({ name, onClose, onAsk, onEntity }) {
+export default function EntityDrawer({ name, dataset, onClose, onAsk, onEntity }) {
   // Keyed by name so a stale response for a previous entity is never shown.
   const [loaded, setLoaded] = useState({ name: null, data: null, err: null });
 
   useEffect(() => {
     if (!name) return;
     let live = true;
-    getJson(`/api/entity?name=${encodeURIComponent(name)}`)
+    getJson(`/api/entity?name=${encodeURIComponent(name)}&dataset=${dataset}`)
       .then((data) => live && setLoaded({ name, data, err: null }))
       .catch((e) => live && setLoaded({ name, data: null, err: e.message }));
     return () => {
       live = false;
     };
-  }, [name]);
+  }, [name, dataset]);
   const data = loaded.name === name ? loaded.data : null;
   const err = loaded.name === name ? loaded.err : null;
 
@@ -94,7 +94,7 @@ export default function EntityDrawer({ name, onClose, onAsk, onEntity }) {
                 </div>
               ))}
             </div>
-            {data.image && <p className="mt-8 text-[11px] text-zinc-600">Photo: TMDB. Filmography here comes from the synthetic CineQuery catalog, not real credits.</p>}
+            {data.image && <p className="mt-8 text-[11px] text-zinc-600">Photo: TMDB. Counts cover the selected dataset only{dataset !== "real" ? "; synthetic movies are not real credits" : ""}.</p>}
           </>
         )}
       </aside>

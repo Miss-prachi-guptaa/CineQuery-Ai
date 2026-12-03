@@ -6,6 +6,9 @@ import neo4j from "neo4j-driver";
 
 export const compileFilterCypher = (f) => {
   const where = [];
+  if (f.sources) where.push("m.source IN $sources");
+  if (f.yearFrom) where.push("m.year >= $yearFrom");
+  if (f.yearTo) where.push("m.year <= $yearTo");
   if (f.directors.length) where.push("EXISTS { MATCH (m)-[:DIRECTED_BY]->(d:Person) WHERE d.name IN $directors }");
   if (f.actors.length) where.push("ALL(a IN $actors WHERE EXISTS { MATCH (:Person {name: a})-[:ACTED_IN]->(m) })");
   if (f.genres.length) where.push("EXISTS { MATCH (m)-[:HAS_GENRE]->(g:Genre) WHERE g.name IN $genres }");
@@ -30,19 +33,27 @@ export const compileCypher = (plan) => {
     titles: f.titles,
     award: f.award,
     awardCategory: f.awardCategory,
+    yearFrom: f.yearFrom,
+    yearTo: f.yearTo,
+    sources: f.sources,
   };
   if (plan.intent === "path") {
     return {
       cypher: `MATCH (a:Person {name: $from}), (b:Person {name: $to})
-MATCH p = shortestPath((a)-[:ACTED_IN|DIRECTED_BY*..8]-(b))
+MATCH p = shortestPath((a)-[:ACTED_IN|DIRECTED_BY*..8]-(b))${f.sources ? "\nWHERE ALL(n IN nodes(p) WHERE NOT n:Movie OR n.source IN $sources)" : ""}
 RETURN [n IN nodes(p) | coalesce(n.name, n.title)] AS names,
        [n IN nodes(p) | labels(n)[0]] AS labels`,
-      params: { from: plan.path.from, to: plan.path.to },
+      params: { from: plan.path.from, to: plan.path.to, ...(f.sources ? { sources: f.sources } : {}) },
     };
   }
   const base = compileFilterCypher(f);
   if (plan.aggregate === "count") return { cypher: `${base}\nRETURN count(m) AS count`, params };
-  if (plan.target === "movies") return { cypher: `${base}\nRETURN m.title AS title\nORDER BY title`, params };
+  const order = {
+    rating: "coalesce(m.rating, -1) DESC, coalesce(m.votes, 0) DESC",
+    newest: "coalesce(m.year, 0) DESC, coalesce(m.votes, 0) DESC",
+    oldest: "coalesce(m.year, 9999) ASC, coalesce(m.votes, 0) DESC",
+  }[plan.sort] || "coalesce(m.votes, 0) DESC";
+  if (plan.target === "movies") return { cypher: `${base}\nRETURN m.title AS title\nORDER BY ${order}, title`, params };
 
   const hop = {
     actors: "MATCH (x:Person)-[:ACTED_IN]->(m)\nWHERE NOT x.name IN $actors",
@@ -96,14 +107,14 @@ export class Neo4jGraph {
     return { kind: "entities", rows, total: rows.length };
   }
 
-  async path(from, to) {
-    const { cypher, params } = compileCypher({ intent: "path", path: { from, to }, filters: {} });
+  async path(from, to, sources = null) {
+    const { cypher, params } = compileCypher({ intent: "path", path: { from, to }, filters: { sources } });
     const rows = await this.run(cypher, params);
     if (!rows.length) return { nodes: [] };
     const nodes = rows[0].names.map((n, i) => `${rows[0].labels[i] === "Movie" ? "movie" : "person"}:${n}`);
     const shared = await this.run(
-      "MATCH (a:Person {name: $from})-[:ACTED_IN|DIRECTED_BY]-(m:Movie)-[:ACTED_IN|DIRECTED_BY]-(b:Person {name: $to}) RETURN DISTINCT m.title AS title ORDER BY title",
-      { from, to }
+      "MATCH (a:Person {name: $from})-[:ACTED_IN|DIRECTED_BY]-(m:Movie)-[:ACTED_IN|DIRECTED_BY]-(b:Person {name: $to}) WHERE $sources IS NULL OR m.source IN $sources RETURN DISTINCT m.title AS title ORDER BY title",
+      { from, to, sources }
     );
     return { nodes, sharedMovies: shared.map((r) => r.title) };
   }

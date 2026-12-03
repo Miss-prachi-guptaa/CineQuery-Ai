@@ -11,11 +11,11 @@ export const getJson = async (path) => {
  * POST /api/query/stream and dispatch Server-Sent Events:
  *   plan -> results -> token* -> done   (or error)
  */
-export const streamQuery = async ({ query, history, useLlm, signal }, on) => {
+export const streamQuery = async ({ query, history, useLlm, dataset, signal }, on) => {
   const res = await fetch(`${API_BASE}/api/query/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query, history, useLlm }),
+    body: JSON.stringify({ query, history, useLlm, dataset }),
     signal,
   });
   if (!res.ok || !res.body) {

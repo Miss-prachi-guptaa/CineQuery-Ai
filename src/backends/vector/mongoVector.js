@@ -18,8 +18,9 @@ export class MongoVector {
     return { ok: true, detail: `${n} embeddings in MongoDB Atlas` };
   }
 
-  async search(queryVector, { k = 12, candidates = null, exclude = [] } = {}) {
+  async search(queryVector, { k = 12, candidates = null, exclude = [], sources = null } = {}) {
     const filter = {};
+    if (sources && !candidates) filter.source = { $in: sources };
     if (candidates) filter.title = { $in: candidates.filter((t) => !exclude.includes(t)) };
     else if (exclude.length) filter.title = { $nin: exclude };
     const rows = await this.col

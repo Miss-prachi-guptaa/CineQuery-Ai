@@ -16,6 +16,7 @@ export default function App() {
   const [view, setView] = useState("search");
   const [turns, setTurns] = useState([]);
   const [useLlm, setUseLlm] = useState(true);
+  const [dataset, setDatasetState] = useState(() => localStorage.getItem("cq.dataset") || "real");
   const [busy, setBusy] = useState(false);
   const [entity, setEntity] = useState(null);
   const bottomRef = useRef(null);
@@ -26,7 +27,7 @@ export default function App() {
     let timer;
     const load = async () => {
       try {
-        const m = await getJson("/api/meta");
+        const m = await getJson(`/api/meta?dataset=${dataset}`);
         setMeta(m);
         setMetaError(null);
         if (!m.ready) timer = setTimeout(load, 2500);
@@ -37,7 +38,7 @@ export default function App() {
     };
     load();
     return () => clearTimeout(timer);
-  }, []);
+  }, [dataset]);
 
   const patch = (id, fn) => setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, ...fn(t) } : t)));
 
@@ -57,7 +58,7 @@ export default function App() {
       setTimeout(() => document.getElementById(`turn-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
       try {
         await streamQuery(
-          { query: q, history, useLlm, signal: abortRef.current.signal },
+          { query: q, history, useLlm, dataset, signal: abortRef.current.signal },
           {
             plan: (d) => patch(id, () => ({ plan: d.plan, trace: d.trace, status: "retrieving" })),
             results: (d) => patch(id, () => ({ results: d.results, graph: d.graph, totals: d.totals, status: "answering" })),
@@ -72,8 +73,17 @@ export default function App() {
         setBusy(false);
       }
     },
-    [busy, turns, useLlm]
+    [busy, turns, useLlm, dataset]
   );
+
+  // Switching dataset starts a fresh conversation: follow-ups must not mix catalogs.
+  const setDataset = (d) => {
+    if (d === dataset) return;
+    abortRef.current?.abort();
+    localStorage.setItem("cq.dataset", d);
+    setDatasetState(d);
+    setTurns([]);
+  };
 
   const reset = () => {
     abortRef.current?.abort();
@@ -92,7 +102,7 @@ export default function App() {
       <main className="relative mx-auto max-w-6xl px-4 pb-40 sm:px-6">
         {view === "search" && (
           <>
-            {turns.length === 0 && <Hero meta={meta} onAsk={ask} />}
+            {turns.length === 0 && <Hero meta={meta} onAsk={ask} dataset={dataset} setDataset={setDataset} />}
             <div className="space-y-10">
               {turns.map((t) => (
                 <Turn key={t.id} turn={t} onAsk={ask} onEntity={setEntity} />
@@ -115,10 +125,13 @@ export default function App() {
           useLlm={useLlm}
           setUseLlm={setUseLlm}
           llmAvailable={meta?.llm?.enabled}
+          dataset={dataset}
+          setDataset={setDataset}
+          datasets={meta?.datasets}
         />
       )}
 
-      <EntityDrawer name={entity} onClose={() => setEntity(null)} onAsk={(q) => { setEntity(null); ask(q); }} onEntity={setEntity} />
+      <EntityDrawer dataset={dataset} name={entity} onClose={() => setEntity(null)} onAsk={(q) => { setEntity(null); ask(q); }} onEntity={setEntity} />
     </div>
   );
 }

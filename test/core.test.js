@@ -111,3 +111,48 @@ test("LRU cache evicts the least recently used entry", () => {
   assert.equal(c.get("b"), undefined);
   assert.equal(c.get("a"), 1);
 });
+
+// ---------- real data: years, datasets, sorting ----------
+const MIXED = [
+  { title: "Old Classic", source: "tmdb", year: 1994, rating: 8.9, votes: 900, director: "Christopher Nolan", actors: ["Tom Hardy"], genre: ["Sci-Fi"], themes: ["Time"], awards: [] },
+  { title: "New Release", source: "tmdb", year: 2025, rating: 7.1, votes: 300, director: "Christopher Nolan", actors: ["Tom Hardy"], genre: ["Sci-Fi"], themes: ["Time"], awards: [] },
+  { title: "Movie 0099", director: "Christopher Nolan", actors: ["Tom Hardy"], genre: ["Sci-Fi"], themes: ["Time"], awards: [] },
+];
+const mixed = createCatalog(MIXED);
+const mixedGraph = new MemoryGraph(mixed);
+const mplan = (raw, sources) => normalizePlan(raw, mixed, "q", { sources }).plan;
+
+test("dataset scoping keeps synthetic and real movies apart", async () => {
+  const real = await mixedGraph.search(mplan({ intent: "search", target: "movies", filters: { directors: ["Christopher Nolan"] } }, ["tmdb"]));
+  assert.deepEqual(real.titles.sort(), ["New Release", "Old Classic"]);
+  const synth = await mixedGraph.search(mplan({ intent: "search", target: "movies", filters: { directors: ["Christopher Nolan"] } }, ["synthetic"]));
+  assert.deepEqual(synth.titles, ["Movie 0099"]);
+});
+
+test("year filters and sort order are applied", async () => {
+  const p = mplan({ intent: "search", target: "movies", filters: { genres: ["Sci-Fi"], yearFrom: 2000 } }, ["tmdb"]);
+  assert.deepEqual((await mixedGraph.search(p)).titles, ["New Release"]);
+  const newest = await mixedGraph.search(mplan({ intent: "search", target: "movies", sort: "newest", filters: { genres: ["Sci-Fi"] } }, ["tmdb"]));
+  assert.deepEqual(newest.titles, ["New Release", "Old Classic"]);
+  const rated = await mixedGraph.search(mplan({ intent: "search", target: "movies", sort: "rating", filters: { genres: ["Sci-Fi"] } }, ["tmdb"]));
+  assert.equal(rated.titles[0], "Old Classic");
+});
+
+test("impossible years are dropped and Cypher stays parameterized", () => {
+  const p = mplan({ intent: "search", target: "movies", filters: { genres: ["Sci-Fi"], yearFrom: 1200, yearTo: 1999 } }, ["tmdb"]);
+  assert.equal(p.filters.yearFrom, null);
+  assert.equal(p.filters.yearTo, 1999);
+  const c = compileCypher(p);
+  assert.match(c.cypher, /m\.year <= \$yearTo/);
+  assert.match(c.cypher, /m\.source IN \$sources/);
+  assert.equal(c.params.yearTo, 1999);
+});
+
+test("rule planner understands decades and recency", () => {
+  const d = mplan(rulePlan("sci-fi movies from the 90s", [], mixed), ["tmdb"]);
+  assert.equal(d.filters.yearFrom, 1990);
+  assert.equal(d.filters.yearTo, 1999);
+  const n = mplan(rulePlan("latest sci-fi movies", [], mixed), ["tmdb"]);
+  assert.equal(n.sort, "newest");
+  assert.ok(n.filters.yearFrom >= new Date().getFullYear() - 3);
+});

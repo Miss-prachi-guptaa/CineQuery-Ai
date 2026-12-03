@@ -1,5 +1,6 @@
 import { ArrowRight, Brain, Network, Sparkles, MessageSquare } from "lucide-react";
 import { ROUTES } from "../lib/ui";
+import DatasetSwitch from "./DatasetSwitch";
 
 const STEPS = [
   { icon: MessageSquare, title: "1 · Ask in plain English", body: "Facts, rankings, moods or connections. Follow-up questions keep context." },
@@ -8,9 +9,9 @@ const STEPS = [
   { icon: Sparkles, title: "4 · A grounded, cited answer", body: "The answer only uses retrieved data and cites it. Open the trace to see every step." },
 ];
 
-const GROUP_STYLE = { Graph: ROUTES.graph.color, Semantic: ROUTES.vector.color, Hybrid: ROUTES.hybrid.color, Path: ROUTES.graph.color };
+const GROUP_STYLE = { Graph: ROUTES.graph.color, Semantic: ROUTES.vector.color, Hybrid: ROUTES.hybrid.color, Path: ROUTES.graph.color, New: "text-emerald-300 border-emerald-400/30 bg-emerald-400/10" };
 
-export default function Hero({ meta, onAsk }) {
+export default function Hero({ meta, onAsk, dataset, setDataset }) {
   const s = meta?.stats;
   return (
     <section className="animate-rise pt-14 sm:pt-20">
@@ -25,10 +26,15 @@ export default function Hero({ meta, onAsk }) {
         </p>
         {s && (
           <p className="mt-4 text-sm text-zinc-500">
-            Catalog: {s.movies.toLocaleString()} movies · {s.directors} directors · {s.actors} actors · {s.genres} genres · {s.themes} themes · {s.awardWins} award wins
-            <span className="text-zinc-600"> (synthetic dataset extracted from a PDF by the ingestion pipeline)</span>
+            {s.movies.toLocaleString()} movies{s.yearFrom ? ` (${s.yearFrom}–${s.yearTo})` : ""} · {s.directors.toLocaleString()} directors · {s.actors.toLocaleString()} actors · {s.genres} genres · {s.awardWins} Oscar wins
+            <span className="block text-zinc-600">
+              {dataset === "real" ? "Real movies from TMDB, including recent releases, with Best Picture / Best Director Oscars." : dataset === "synthetic" ? "Synthetic dataset extracted from a PDF by the LLM ingestion pipeline." : "Real TMDB movies plus the synthetic PDF dataset."}
+            </span>
           </p>
         )}
+        <div className="mt-5 flex justify-center">
+          <DatasetSwitch dataset={dataset} setDataset={setDataset} datasets={meta?.datasets} />
+        </div>
       </div>
 
       <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

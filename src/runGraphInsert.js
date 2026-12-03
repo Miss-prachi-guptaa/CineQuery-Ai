@@ -4,7 +4,9 @@ import fs from "fs";
 import { config } from "./config/env.js";
 import { insertMovies } from "./modules/graph/graphInserter.js";
 
-const movies = JSON.parse(fs.readFileSync(config.dataPath, "utf8"));
+const movies = [config.dataPath, ...config.extraDataPaths]
+  .filter((f) => fs.existsSync(f))
+  .flatMap((f) => JSON.parse(fs.readFileSync(f, "utf8")));
 console.log(`Inserting ${movies.length} movies into Neo4j…`);
 const t = Date.now();
 insertMovies(movies, { onProgress: (n, total) => console.log(`  ${n}/${total}`) })

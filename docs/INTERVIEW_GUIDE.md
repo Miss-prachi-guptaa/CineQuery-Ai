@@ -44,4 +44,4 @@ Neo4j and Atlas are already supported backends. Move the cache and rate limiter 
 Real dataset (TMDB dump), LLM-as-judge faithfulness scoring in the eval, cross-encoder re-ranking, Docker Compose with local Neo4j, and CI that runs tests plus the rule-based eval on every PR.
 
 **Weaknesses to own up front**
-The dataset is synthetic (the original PDF had generated titles), so results describe the catalog, not real filmographies. Say it before they find it, and explain that swapping the data only means a new `movies.json`.
+The default dataset is real: 566 TMDB movies (1921–2026, including releases from the last two years) with posters, ratings, plots and Oscar data, built by `npm run data:tmdb`. The original synthetic PDF catalog is still there behind a dataset switch, which is a good story: the same pipeline runs on both, and every layer (planner vocabulary, Cypher, vector search, paths, cache) is scoped by a `sources` filter the LLM can't touch. Be upfront that it's a curated slice with the top 6 billed actors per film, not all of cinema.

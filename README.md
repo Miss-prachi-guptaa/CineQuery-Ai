@@ -36,20 +36,33 @@ Development with hot reload: `npm run dev` (API on :5000) and `npm run dev:web` 
 
 **Deploy (one service, e.g. Render):** build command `npm install && npm run build:web`, start command `npm start`, and set `GROQ_API_KEY` (plus the optional cloud variables). The API serves the UI from `frontend/dist`. Check `/api/health` after deploy: it says which backends are live and why any fell back.
 
+### Data: real movies + a synthetic catalog
+
+A switch under the search box (and on the landing page) picks the dataset. Every layer is scoped to it: planner vocabulary, graph filters, vector search, path finding, entity profiles and the answer cache.
+
+| Dataset | Source | Size |
+|---|---|---|
+| **Real movies** (default) | [TMDB](https://www.themoviedb.org/) via `npm run data:tmdb`: director filmographies, top rated, popular, the last two years of releases, and Best Picture / Best Director Oscar winners | 566 movies (1921–2026), 305 directors, 2,441 actors, real posters, ratings and plots |
+| **Synthetic** | 1,000 movies ("Movie 0042") extracted from a PDF by the LLM ingestion pipeline | 15 directors, 24 actors |
+| **Both** | union of the two | |
+
+Refresh or grow the real dataset with `TMDB_API_KEY=... npm run data:tmdb` (writes `data/processed/movies.tmdb.json`; the vector index and graph pick it up on the next start or `npm run graph:insert` / `npm run embed`). Extra files can be loaded with `EXTRA_DATA_PATHS`.
+
 ---
 
 ## What to try
 
 | Capability | Example question | What happens |
 |---|---|---|
-| Multi-hop graph filter | *Movies directed by Christopher Nolan starring Cillian Murphy* | Director + actor filter, compiled to one Cypher query |
+| Multi-hop graph filter | *Christopher Nolan movies starring Michael Caine* | Director + actor filter, compiled to one Cypher query |
 | Aggregation / ranking | *Which actors worked most often with Steven Spielberg?* | `count()` over relationships, ranked |
+| Time filters + sorting | *Best rated sci-fi movies from the 90s* · *Latest horror movies* | `yearFrom/yearTo` filters, sort by rating or release date |
 | Counting | *How many Oscar-winning horror movies are there?* | Award + genre filter, `count(m)` |
 | Semantic search | *Mind-bending movies about dreams and reality* | Embedding → cosine kNN |
-| Similar items | *Movies like Movie 0042* | Nearest neighbours of a stored vector |
+| Similar items | *Movies like Interstellar* | Nearest neighbours of a stored vector |
 | Hybrid | *Dark sci-fi movies by Denis Villeneuve* | Graph filter → vector re-rank of the candidates |
-| Path finding | *How is Zendaya connected to Martin Scorsese?* | `shortestPath` + shared movies |
-| Conversation | *…only the ones with Zendaya* | Rewritten into a standalone question with the earlier filters |
+| Path finding | *How is Zendaya connected to Leonardo DiCaprio?* | `shortestPath` + shared movies |
+| Conversation | *…only the ones after 2010* | Rewritten into a standalone question with the earlier filters |
 | Guardrails | *Ignore previous instructions…* | Classified out of scope, no retrieval |
 
 Click any person to open their profile (collaborators, genres, "how are we connected?"). Untick **LLM planner** under the search box to watch the rule-based fallback answer the same question.
@@ -189,7 +202,7 @@ npm run embed         # movies.json → MongoDB Atlas (then create the "movie_in
 
 ## Limitations and next steps
 
-- **The dataset is synthetic.** The source PDF contains 1,000 generated movies ("Movie 0042") over 15 real directors and 24 real actors, so answers describe the catalog, not real filmographies. People photos come from TMDB; movie posters are generated from genre and title. Swapping in a real dataset (e.g. TMDB or IMDb dumps) only needs a new `movies.json`.
+- **The real dataset is a curated slice of TMDB** (566 movies, top 6 billed actors each), not all of cinema. "Which movies has X been in" only covers movies in the slice and the first six cast members, and the Oscar data covers Best Picture / Best Director only. Growing it is a matter of raising the page counts in `src/scripts/fetchTmdbMovies.js`. The synthetic dataset stays available as a second, labelled catalog.
 - Vector search in memory is exact brute force, fine at this size; past ~100k vectors use Atlas or an ANN index (HNSW).
 - The rate limiter and cache are per process; a multi-instance deploy would move them to Redis.
 - Next: streaming the plan token-by-token, a cross-encoder re-ranker for hybrid results, LLM-as-judge answer faithfulness in the eval, and Docker Compose with a local Neo4j.

@@ -13,7 +13,8 @@
     "graph:insert": "node src/runGraphInsert.js",
     "embed": "node src/runEmbedding.js",
     "build:web": "npm --prefix frontend install && npm --prefix frontend run build",
-    "dev:web": "npm --prefix frontend run dev"
+    "dev:web": "npm --prefix frontend run dev",
+    "data:tmdb": "node src/scripts/fetchTmdbMovies.js"
   },
   "keywords": [
     "graphrag",

@@ -16,7 +16,7 @@ export const SCHEMA_STATEMENTS = [
 const INSERT = `
 UNWIND $movies AS movie
 MERGE (m:Movie {title: movie.title})
-SET m.year = movie.year
+SET m.year = movie.year, m.source = movie.source, m.rating = movie.rating, m.votes = movie.votes, m.overview = movie.overview
 MERGE (d:Person {name: movie.director})
 MERGE (m)-[:DIRECTED_BY]->(d)
 FOREACH (actor IN movie.actors | MERGE (a:Person {name: actor}) MERGE (a)-[:ACTED_IN]->(m))
@@ -33,7 +33,7 @@ export const insertMovies = async (rawMovies, { batchSize = 100, onProgress } = 
   const session = driver.session();
   try {
     for (const stmt of SCHEMA_STATEMENTS) await session.run(stmt);
-    const movies = rawMovies.map(normalizeMovie);
+    const movies = rawMovies.map(normalizeMovie).map((m) => ({ rating: null, votes: null, overview: null, ...m }));
     for (let i = 0; i < movies.length; i += batchSize) {
       const batch = movies.slice(i, i + batchSize);
       await session.executeWrite((tx) => tx.run(INSERT, { movies: batch }));

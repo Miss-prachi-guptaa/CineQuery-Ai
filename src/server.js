@@ -3,7 +3,7 @@ import cors from "cors";
 import fs from "fs";
 import path from "path";
 import { config, llmEnabled } from "./config/env.js";
-import { getCatalog } from "./core/catalog.js";
+import { getCatalog, DATASETS, DEFAULT_DATASET, sourcesFor } from "./core/catalog.js";
 import { initBackends } from "./backends/index.js";
 import { createEngine } from "./core/engine.js";
 import { metrics } from "./core/metrics.js";
@@ -19,16 +19,30 @@ app.use(express.json({ limit: "32kb" }));
 const catalog = getCatalog();
 const state = { ready: false, error: null, engine: null, backends: null, startedAt: Date.now() };
 
-const EXAMPLES = [
-  { group: "Graph", q: "Movies directed by Christopher Nolan starring Cillian Murphy", hint: "Multi-hop filters compiled to Cypher" },
-  { group: "Graph", q: "Which actors worked most often with Steven Spielberg?", hint: "Aggregation / ranking over relationships" },
-  { group: "Graph", q: "How many Oscar-winning horror movies are there?", hint: "Counting with award + genre filters" },
-  { group: "Semantic", q: "Mind-bending movies about dreams and reality", hint: "Vector search over movie embeddings" },
-  { group: "Semantic", q: "Movies like Movie 0042", hint: "Nearest neighbours of one movie" },
-  { group: "Hybrid", q: "Dark sci-fi movies by Denis Villeneuve", hint: "Graph filter, then semantic re-rank" },
-  { group: "Hybrid", q: "Emotional dramas that won Best Picture", hint: "Award filter + mood" },
-  { group: "Path", q: "How is Zendaya connected to Martin Scorsese?", hint: "Shortest path in the knowledge graph" },
-];
+const EXAMPLES = {
+  real: [
+    { group: "Graph", q: "Christopher Nolan movies starring Michael Caine", hint: "Multi-hop filters compiled to Cypher" },
+    { group: "Graph", q: "Which actors worked most often with Martin Scorsese?", hint: "Aggregation / ranking over relationships" },
+    { group: "Graph", q: "Best rated sci-fi movies from the 90s", hint: "Genre + year range, sorted by rating" },
+    { group: "New", q: "Latest horror movies", hint: "Recent releases, newest first" },
+    { group: "Semantic", q: "Movies like Interstellar", hint: "Nearest neighbours of one movie's embedding" },
+    { group: "Semantic", q: "A heist that goes wrong with a clever twist", hint: "Plot-level search over overviews" },
+    { group: "Hybrid", q: "Dark, slow-burn thrillers by Denis Villeneuve", hint: "Graph filter, then semantic re-rank" },
+    { group: "Path", q: "How is Zendaya connected to Leonardo DiCaprio?", hint: "Shortest path in the knowledge graph" },
+  ],
+  synthetic: [
+    { group: "Graph", q: "Movies directed by Christopher Nolan starring Cillian Murphy", hint: "Multi-hop filters compiled to Cypher" },
+    { group: "Graph", q: "Which actors worked most often with Steven Spielberg?", hint: "Aggregation / ranking over relationships" },
+    { group: "Graph", q: "How many Oscar-winning horror movies are there?", hint: "Counting with award + genre filters" },
+    { group: "Semantic", q: "Mind-bending movies about dreams and reality", hint: "Vector search over movie embeddings" },
+    { group: "Semantic", q: "Movies like Movie 0042", hint: "Nearest neighbours of one movie" },
+    { group: "Hybrid", q: "Dark sci-fi movies by Denis Villeneuve", hint: "Graph filter, then semantic re-rank" },
+    { group: "Hybrid", q: "Emotional dramas that won Best Picture", hint: "Award filter + mood" },
+    { group: "Path", q: "How is Zendaya connected to Martin Scorsese?", hint: "Shortest path in the knowledge graph" },
+  ],
+};
+EXAMPLES.all = EXAMPLES.real;
+const datasetOf = (v) => (DATASETS[v] ? v : DEFAULT_DATASET);
 
 const validateBody = (body) => {
   const query = typeof body?.query === "string" ? body.query.trim() : "";
@@ -40,7 +54,7 @@ const validateBody = (body) => {
         .filter((h) => h && typeof h.query === "string")
         .map((h) => ({ query: h.query.slice(0, config.maxQueryLength), rewrittenQuery: String(h.rewrittenQuery || "").slice(0, 300), plan: h.plan && typeof h.plan === "object" ? { intent: String(h.plan.intent || ""), target: String(h.plan.target || ""), aggregate: h.plan.aggregate ? String(h.plan.aggregate) : null, filters: h.plan.filters && typeof h.plan.filters === "object" ? h.plan.filters : {} } : null }))
     : [];
-  return { query, history, useLlm: body.useLlm !== false };
+  return { query, history, useLlm: body.useLlm !== false, dataset: datasetOf(body.dataset) };
 };
 
 const requireReady = (req, res, next) => {
@@ -63,9 +77,11 @@ app.get("/api/health", async (req, res) => {
 app.get("/api/meta", (req, res) => {
   res.json({
     ready: state.ready,
-    stats: catalog.stats,
+    stats: catalog.statsFor(sourcesFor(datasetOf(req.query.dataset))),
+    datasets: Object.fromEntries(Object.entries(DATASETS).map(([k, src]) => [k, catalog.statsFor(src)])),
+    defaultDataset: DEFAULT_DATASET,
     vocab: catalog.vocab,
-    examples: EXAMPLES,
+    examples: EXAMPLES[datasetOf(req.query.dataset)],
     llm: { enabled: llmEnabled(), model: config.plannerModel },
     backends: state.backends?.status || null,
   });
@@ -89,7 +105,7 @@ app.get("/api/entity", async (req, res) => {
   if (movie) return res.json({ kind: "movie", ...movie });
   const role = catalog.roleOf(name);
   if (!role) return res.status(404).json({ error: "Unknown entity" });
-  const movies = catalog.movies.filter((m) => m.director === name || m.actors.includes(name));
+  const movies = catalog.moviesIn(sourcesFor(datasetOf(req.query.dataset))).filter((m) => m.director === name || m.actors.includes(name));
   const collab = new Map();
   for (const m of movies) for (const p of [m.director, ...m.actors]) if (p !== name) collab.set(p, (collab.get(p) || 0) + 1);
   const genres = new Map();

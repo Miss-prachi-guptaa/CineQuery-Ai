@@ -9,14 +9,28 @@ const PersonLink = ({ name, onEntity, className = "" }) => (
 
 const MovieCard = ({ m, idx, id, highlight, onEntity, onAsk }) => (
   <div id={id} className={`card flex gap-4 p-3.5 transition ${highlight ? "border-rose-400/70 ring-2 ring-rose-400/40" : "hover:border-white/15"}`}>
-    <div className="relative flex h-36 w-24 shrink-0 flex-col justify-end overflow-hidden rounded-xl p-2" style={posterStyle(m)}>
-      <span className="absolute left-1.5 top-1.5 rounded bg-black/50 px-1.5 text-[10px] font-semibold text-white/80">{idx + 1}</span>
-      <span className="text-[13px] font-bold leading-tight text-white drop-shadow">{m.title}</span>
-      <span className="text-[10px] text-white/70">{m.genres?.[0]}</span>
-    </div>
+    {m.poster ? (
+      <div className="relative h-36 w-24 shrink-0 overflow-hidden rounded-xl bg-ink-800">
+        <img src={m.poster} alt={`${m.title} poster`} loading="lazy" className="h-full w-full object-cover" />
+        <span className="absolute left-1.5 top-1.5 rounded bg-black/60 px-1.5 text-[10px] font-semibold text-white/90">{idx + 1}</span>
+      </div>
+    ) : (
+      <div className="relative flex h-36 w-24 shrink-0 flex-col justify-end overflow-hidden rounded-xl p-2" style={posterStyle(m)}>
+        <span className="absolute left-1.5 top-1.5 rounded bg-black/50 px-1.5 text-[10px] font-semibold text-white/80">{idx + 1}</span>
+        <span className="text-[13px] font-bold leading-tight text-white drop-shadow">{m.title}</span>
+        <span className="text-[10px] text-white/70">{m.genres?.[0]}</span>
+      </div>
+    )}
     <div className="min-w-0 flex-1">
       <div className="flex items-start justify-between gap-2">
-        <div className="font-semibold">{m.title}</div>
+        <div className="min-w-0">
+          <div className="font-semibold leading-snug">{m.title}</div>
+          <div className="mt-0.5 flex items-center gap-2 text-xs text-zinc-500">
+            {m.year && <span>{m.year}</span>}
+            {m.rating != null && <span className="text-amber-200/80">★ {m.rating}</span>}
+            {m.source === "synthetic" && <span className="rounded border border-white/10 px-1 text-[10px] uppercase tracking-wide">synthetic</span>}
+          </div>
+        </div>
         {m.awards?.length > 0 && (
           <span className="chip shrink-0 border-amber-400/30 text-amber-200" title={m.awards.map((a) => `${a.name} ${a.category || ""}`).join("\n")}>
             <Trophy size={11} /> {m.awards.length}
@@ -26,6 +40,7 @@ const MovieCard = ({ m, idx, id, highlight, onEntity, onAsk }) => (
       <div className="mt-0.5 text-sm text-zinc-400">
         dir. <PersonLink name={m.director} onEntity={onEntity} className="text-amber-200/90" />
       </div>
+      {m.overview && <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-400">{m.overview}</p>}
       <div className="mt-1.5 line-clamp-2 text-xs text-zinc-400">
         {m.actors?.map((a, i) => (
           <span key={a}>

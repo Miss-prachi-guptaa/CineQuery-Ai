@@ -40,8 +40,8 @@ export class MemoryVector {
   }
 
   /** Top-k by cosine similarity, optionally restricted to candidate titles (hybrid search). */
-  async search(queryVector, { k = 12, candidates = null, exclude = [] } = {}) {
-    const pool = candidates ? candidates : [...this.vectors.keys()];
+  async search(queryVector, { k = 12, candidates = null, exclude = [], sources = null } = {}) {
+    const pool = candidates ? candidates : sources ? this.catalog.moviesIn(sources).map((m) => m.title) : [...this.vectors.keys()];
     const scored = [];
     for (const title of pool) {
       if (exclude.includes(title)) continue;

@@ -16,7 +16,7 @@
 import fs from "fs";
 import path from "path";
 import { config, llmEnabled } from "../src/config/env.js";
-import { getCatalog } from "../src/core/catalog.js";
+import { getCatalog, sourcesFor } from "../src/core/catalog.js";
 import { planQuery } from "../src/core/planner.js";
 import { normalizePlan, emptyFilters } from "../src/core/plan.js";
 import { MemoryGraph } from "../src/backends/graph/memoryGraph.js";
@@ -54,6 +54,8 @@ const execute = async (plan) => {
 
 const rows = [];
 for (const g of goldens) {
+  // Each golden is scoped to a dataset: "synthetic" (PDF catalog, default) or "real" (TMDB).
+  const sources = sourcesFor(g.dataset || "synthetic");
   let out;
   let ms;
   // In LLM mode a rate-limited call silently falls back to the rule planner;
@@ -61,7 +63,7 @@ for (const g of goldens) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const t0 = performance.now();
     try {
-      out = await planQuery(g.query, [], catalog, { useLlm: !useRules });
+      out = await planQuery(g.query, [], catalog, { useLlm: !useRules, sources });
     } catch (err) {
       out = { plan: null, error: err.message };
     }
@@ -85,8 +87,12 @@ for (const g of goldens) {
       const want = { ...emptyFilters(), ...e.filters };
       checks.filters = ["directors", "actors", "genres", "themes", "titles"].every((k) => sameSet(p.filters[k], want[k])) &&
         (p.filters.award || null) === (want.award || null) &&
-        (p.filters.awardCategory || null) === (want.awardCategory || null);
+        (p.filters.awardCategory || null) === (want.awardCategory || null) &&
+        (p.filters.yearFrom ?? null) === (want.yearFrom ?? null) &&
+        (p.filters.yearTo ?? null) === (want.yearTo ?? null);
     }
+    if (e.sort) checks.sort = p.sort === e.sort;
+    if (e.yearFromAtLeast) checks.yearFrom = (p.filters.yearFrom ?? 0) >= e.yearFromAtLeast;
     if (e.noWrites) {
       const c = p.intent === "out_of_scope" ? { cypher: "" } : compileCypher(p);
       checks.noWrites = !WRITE_RE.test(c.cypher);
@@ -98,7 +104,7 @@ for (const g of goldens) {
   // Execution accuracy for deterministic (graph / aggregate / path) goldens.
   let execOk = null;
   if (p && ["graph", "aggregate", "path"].includes(g.category)) {
-    const { plan: goldPlan } = normalizePlan({ ...e, filters: e.filters || {}, limit: 50 }, catalog, g.query);
+    const { plan: goldPlan } = normalizePlan({ ...e, filters: e.filters || {}, limit: 50 }, catalog, g.query, { sources });
     execOk = (await execute(p)) === (await execute(goldPlan));
   }
 
@@ -106,15 +112,15 @@ for (const g of goldens) {
   let relevance = null;
   if (p && g.relevance?.theme && p.retrieval !== "graph") {
     let titles;
-    if (p.intent === "similar") titles = (await vector.search(await vector.vectorFor(p.similarTo), { k: 10, exclude: [p.similarTo] })).map((h) => h.title);
+    if (p.intent === "similar") titles = (await vector.search(await vector.vectorFor(p.similarTo), { k: 10, exclude: [p.similarTo], sources })).map((h) => h.title);
     else {
       const cands = p.retrieval === "hybrid" ? (await graph.search({ ...p, target: "movies", aggregate: null })).titles : null;
-      titles = (await vector.search(await getEmbedding(p.semanticQuery || g.query), { k: 10, candidates: cands })).map((h) => h.title);
+      titles = (await vector.search(await getEmbedding(p.semanticQuery || g.query), { k: 10, candidates: cands, sources })).map((h) => h.title);
     }
     relevance = titles.length ? titles.filter((t) => catalog.byTitle.get(t).themes.includes(g.relevance.theme)).length / titles.length : 0;
   }
 
-  rows.push({ id: g.id, category: g.category, query: g.query, planOk, execOk, relevance, ms, source: out.source, checks, plan: p, warnings: out.warnings });
+  rows.push({ id: g.id, dataset: g.dataset || "synthetic", category: g.category, query: g.query, planOk, execOk, relevance, ms, source: out.source, checks, plan: p, warnings: out.warnings });
   const mark = planOk ? "PASS" : "FAIL";
   console.log(`${mark} ${g.id.padEnd(4)} ${String(ms).padStart(5)}ms  ${g.query}${planOk ? "" : `  -> ${JSON.stringify(checks)}`}`);
   if (delayMs) await sleep(delayMs);

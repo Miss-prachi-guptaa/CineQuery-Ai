@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ArrowUp, LoaderCircle, RotateCcw } from "lucide-react";
+import DatasetSwitch from "./DatasetSwitch";
 
-export default function SearchBar({ onAsk, busy, ready, hasTurns, onReset, useLlm, setUseLlm, llmAvailable }) {
+export default function SearchBar({ onAsk, busy, ready, hasTurns, onReset, useLlm, setUseLlm, llmAvailable, dataset, setDataset, datasets }) {
   const [q, setQ] = useState("");
   const submit = (e) => {
     e.preventDefault();
@@ -36,6 +37,7 @@ export default function SearchBar({ onAsk, busy, ready, hasTurns, onReset, useLl
             <input type="checkbox" className="accent-rose-500" checked={useLlm && llmAvailable !== false} disabled={llmAvailable === false} onChange={(e) => setUseLlm(e.target.checked)} />
             LLM planner {llmAvailable === false ? "(no API key: rule-based planner active)" : useLlm ? "on" : "off · rule-based fallback"}
           </label>
+          <DatasetSwitch dataset={dataset} setDataset={setDataset} datasets={datasets} compact />
           {hasTurns && (
             <button type="button" onClick={onReset} className="flex items-center gap-1 hover:text-zinc-200">
               <RotateCcw size={12} /> New conversation

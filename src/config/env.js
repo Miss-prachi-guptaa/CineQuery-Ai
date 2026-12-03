@@ -29,6 +29,8 @@ export const config = {
   tmdbApiKey: process.env.TMDB_API_KEY || "",
 
   dataPath: process.env.DATA_PATH || "data/processed/movies.json",
+  // Extra datasets merged into the catalog (real movies from `npm run data:tmdb`).
+  extraDataPaths: (process.env.EXTRA_DATA_PATHS || "data/processed/movies.tmdb.json").split(",").map((s) => s.trim()).filter(Boolean),
   embeddingsCachePath: process.env.EMBEDDINGS_CACHE || "data/processed/embeddings.cache.json",
 
   // Guardrails

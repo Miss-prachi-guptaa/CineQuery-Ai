@@ -13,6 +13,7 @@ import { LruCache } from "./cache.js";
 import { metrics } from "./metrics.js";
 import { getPersonImage } from "../utils/tmdb.js";
 import { llmEnabled } from "../config/env.js";
+import { sourcesFor, DEFAULT_DATASET } from "./catalog.js";
 
 const SEMANTIC_POOL = 60; // movies considered when aggregating semantic results
 
@@ -153,7 +154,7 @@ export const createEngine = ({ catalog, graph, vector }) => {
     }
     const lines = results.items.slice(0, 12).map((it, i) => {
       if (it.kind === "movie")
-        return `[${i + 1}] ${it.title} | director: ${it.director} | cast: ${it.actors.join(", ")} | genres: ${it.genres.join(", ")} | themes: ${it.themes.join(", ")} | awards: ${it.awards.map((a) => a.category || a.name).join(", ") || "none"}${it.score !== undefined ? ` | semantic score: ${it.score.toFixed(2)}` : ""}`;
+        return `[${i + 1}] ${it.title}${it.year ? ` (${it.year})` : ""}${it.rating ? ` | rating ${it.rating}/10` : ""} | director: ${it.director} | cast: ${it.actors.join(", ")} | genres: ${it.genres.join(", ")} | themes: ${it.themes.join(", ")} | awards: ${it.awards.map((a) => a.category || a.name).join(", ") || "none"}${it.score !== undefined ? ` | semantic score: ${it.score.toFixed(2)}` : ""}${it.overview ? ` | plot: ${it.overview.slice(0, 160)}` : ""}`;
       return `[${i + 1}] ${it.name} (${it.kind}) | appears in ${it.count} matching movies, e.g. ${it.movies.slice(0, 3).join(", ")}`;
     });
     // Spell out what a row means, otherwise the model may read "actors ... that won an Oscar"
@@ -193,12 +194,13 @@ export const createEngine = ({ catalog, graph, vector }) => {
 - State totals when given. If results are ranked counts, mention the top names with their counts.
 - If the context is empty, say nothing matched and suggest how to rephrase.
 - Quote numbers exactly as given. Do not add up, average or otherwise compute new numbers.
-- Never invent movies, people or facts that are not in the context. The catalog is a synthetic dataset; titles look like "Movie 0042".`;
+- Never invent movies, people or facts that are not in the context. Real movies come from TMDB; titles like "Movie 0042" are from a synthetic demo dataset.`;
 
   // ---------- main ----------
-  const run = async ({ query, history = [], useLlm = true, stream = true, generateAnswer = true }, emit = () => {}) => {
+  const run = async ({ query, history = [], useLlm = true, stream = true, generateAnswer = true, dataset = DEFAULT_DATASET }, emit = () => {}) => {
+    const sources = sourcesFor(dataset);
     const started = performance.now();
-    const cacheKey = JSON.stringify([query.trim().toLowerCase(), history.slice(-2).map((h) => h.rewrittenQuery || h.query), useLlm]);
+    const cacheKey = JSON.stringify([query.trim().toLowerCase(), history.slice(-2).map((h) => h.rewrittenQuery || h.query), useLlm, dataset]);
     const cached = cache.get(cacheKey);
     if (cached) {
       const payload = { ...cached, trace: { ...cached.trace, cacheHit: true, totalMs: Math.round(performance.now() - started) } };
@@ -210,11 +212,11 @@ export const createEngine = ({ catalog, graph, vector }) => {
       return payload;
     }
 
-    const trace = { stages: [], warnings: [], backends: { graph: graph.name, vector: vector.name }, cacheHit: false };
+    const trace = { dataset, stages: [], warnings: [], backends: { graph: graph.name, vector: vector.name }, cacheHit: false };
     const time = timer(trace);
 
     // 1. PLAN
-    const planned = await time("plan", () => planQuery(query, history, catalog, { useLlm: useLlm && llmEnabled() }), (p) => ({
+    const planned = await time("plan", () => planQuery(query, history, catalog, { useLlm: useLlm && llmEnabled(), sources }), (p) => ({
       detail: p ? `${p.source === "llm" ? `LLM (${p.model})` : "rule-based"} planner` : "failed",
       tokens: p?.usage?.total_tokens,
     }));
@@ -240,7 +242,7 @@ export const createEngine = ({ catalog, graph, vector }) => {
     if (plan.intent === "out_of_scope") {
       results = { kind: "items", items: [] };
     } else if (plan.intent === "path") {
-      const p = await time("graph.path", () => graph.path(plan.path.from, plan.path.to), { detail: `shortestPath on ${graph.name}` });
+      const p = await time("graph.path", () => graph.path(plan.path.from, plan.path.to, sources), { detail: `shortestPath on ${graph.name}` });
       pathNodes = p.nodes;
       results = {
         kind: "path",
@@ -254,7 +256,7 @@ export const createEngine = ({ catalog, graph, vector }) => {
     } else if (plan.intent === "similar") {
       const anchor = await time("vector.anchor", () => vector.vectorFor(plan.similarTo), { detail: `embedding of ${plan.similarTo}` });
       const hits = anchor
-        ? await time("vector.search", () => vector.search(anchor, { k: plan.limit, exclude: [plan.similarTo] }), { detail: `kNN on ${vector.name}` })
+        ? await time("vector.search", () => vector.search(anchor, { k: plan.limit, exclude: [plan.similarTo], sources }), { detail: `kNN on ${vector.name}` })
         : [];
       results = { kind: "items", items: hits.map((h) => movieItem(h.title, plan, h.score)) };
       totals = { total: results.items.length };
@@ -287,7 +289,7 @@ export const createEngine = ({ catalog, graph, vector }) => {
         }
         const emb = await time("embed", () => getEmbedding(plan.semanticQuery), { detail: `"${plan.semanticQuery}" -> 384-d` });
         const k = plan.target === "movies" ? plan.limit : SEMANTIC_POOL;
-        const hits = candidates?.length === 0 ? [] : await time("vector.search", () => vector.search(emb, { k, candidates }), {
+        const hits = candidates?.length === 0 ? [] : await time("vector.search", () => vector.search(emb, { k, candidates, sources }), {
           detail: `${candidates ? "rerank candidates" : "kNN"} on ${vector.name}`,
         });
         if (!candidates && hits.length && hits[0].score < 0.25)

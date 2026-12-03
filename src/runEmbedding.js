@@ -1,15 +1,14 @@
 // Step 3 of the offline pipeline: movies.json -> embeddings -> MongoDB Atlas.
 // Usage: npm run embed
 // (Not needed for local mode: the in-memory vector index builds and caches its own embeddings.)
-import fs from "fs";
 import { MongoClient } from "mongodb";
 import { config } from "./config/env.js";
-import { normalizeMovie } from "./core/catalog.js";
+import { getCatalog } from "./core/catalog.js";
 import { buildEmbeddingText } from "./modules/vector/embeddingBuilder.js";
 import { getEmbeddings, EMBEDDING_MODEL } from "./modules/vector/embeddingService.js";
 
 const run = async () => {
-  const movies = JSON.parse(fs.readFileSync(config.dataPath, "utf8")).map(normalizeMovie);
+  const movies = getCatalog().movies;
   console.log(`Embedding ${movies.length} movies with ${EMBEDDING_MODEL}…`);
   const vectors = await getEmbeddings(movies.map(buildEmbeddingText));
 
@@ -20,13 +19,13 @@ const run = async () => {
     const ops = movies.map((m, i) => ({
       updateOne: {
         filter: { title: m.title },
-        update: { $set: { title: m.title, director: m.director, genre: m.genres, themes: m.themes, embedding: vectors[i], model: EMBEDDING_MODEL } },
+        update: { $set: { title: m.title, source: m.source, director: m.director, genre: m.genres, themes: m.themes, year: m.year, embedding: vectors[i], model: EMBEDDING_MODEL } },
         upsert: true,
       },
     }));
     const r = await col.bulkWrite(ops, { ordered: false });
     console.log(`Upserted ${r.upsertedCount}, updated ${r.modifiedCount}.`);
-    console.log('Create an Atlas Vector Search index "movie_index": { "fields": [ { "type": "vector", "path": "embedding", "numDimensions": 384, "similarity": "cosine" }, { "type": "filter", "path": "title" } ] }');
+    console.log('Create an Atlas Vector Search index "movie_index": { "fields": [ { "type": "vector", "path": "embedding", "numDimensions": 384, "similarity": "cosine" }, { "type": "filter", "path": "title" }, { "type": "filter", "path": "source" } ] }');
   } finally {
     await client.close();
   }

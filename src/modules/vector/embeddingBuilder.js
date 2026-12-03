@@ -6,7 +6,8 @@ export const buildEmbeddingText = (movie) => {
     .map((a) => (typeof a === "string" ? a : [a.name, a.category].filter(Boolean).join(" ")))
     .filter(Boolean);
   return [
-    `Movie: ${movie.title}`,
+    `Movie: ${movie.title}${movie.year ? ` (${movie.year})` : ""}`,
+    ...(movie.overview ? [`Plot: ${movie.overview}`] : []),
     `Genre: ${genres.join(", ")}`,
     `Themes: ${(movie.themes || []).join(", ")}`,
     `Director: ${movie.director}`,

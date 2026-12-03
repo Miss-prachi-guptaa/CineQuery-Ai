@@ -2,7 +2,7 @@
 // the whole app (and the eval suite) runs without Neo4j. It mirrors the
 // Neo4j backend's behaviour exactly; tests assert the two agree.
 
-import { movieMatches, projectTarget } from "./filterSemantics.js";
+import { movieMatches, projectTarget, sortMovies } from "./filterSemantics.js";
 
 export class MemoryGraph {
   constructor(catalog) {
@@ -33,7 +33,7 @@ export class MemoryGraph {
     if (plan.aggregate === "count") return { kind: "count", count: movies.length, titles: movies.map((m) => m.title) };
 
     if (plan.target === "movies") {
-      return { kind: "movies", titles: movies.map((m) => m.title), total: movies.length };
+      return { kind: "movies", titles: sortMovies(movies, plan.sort).map((m) => m.title), total: movies.length };
     }
 
     const counts = new Map();
@@ -52,7 +52,7 @@ export class MemoryGraph {
   }
 
   // Shortest path between two people over ACTED_IN / DIRECTED_BY edges (BFS).
-  async path(from, to) {
+  async path(from, to, sources = null) {
     const start = `person:${from}`;
     const goal = `person:${to}`;
     if (!this.adj.has(start) || !this.adj.has(goal)) return { nodes: [] };
@@ -63,6 +63,7 @@ export class MemoryGraph {
       if (cur === goal) break;
       // deterministic order for reproducible answers
       for (const n of [...this.adj.get(cur)].sort()) {
+        if (sources && n.startsWith("movie:") && !sources.includes(this.catalog.byTitle.get(n.slice(6))?.source)) continue;
         if (!prev.has(n)) {
           prev.set(n, cur);
           queue.push(n);
@@ -74,7 +75,8 @@ export class MemoryGraph {
     for (let n = goal; n; n = prev.get(n)) nodes.unshift(n);
 
     // How strong is the link? Count every movie they share directly.
-    const shared = this.catalog.movies
+    const shared = this.catalog
+      .moviesIn(sources)
       .filter((m) => [m.director, ...m.actors].includes(from) && [m.director, ...m.actors].includes(to))
       .map((m) => m.title);
     return { nodes, sharedMovies: shared };
