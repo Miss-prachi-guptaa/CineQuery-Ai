@@ -32,7 +32,7 @@ export default function EntityDrawer({ name, dataset, onClose, onAsk, onEntity }
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/50 backdrop-blur-sm" onClick={onClose}>
-      <aside className="scrollbar-thin h-full w-full max-w-md overflow-y-auto border-l border-white/10 bg-ink-900 p-6 animate-rise" onClick={(e) => e.stopPropagation()}>
+      <aside className="scrollbar-thin h-full w-full max-w-md overflow-y-auto border-l border-white/10 bg-ink-900 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 animate-rise" onClick={(e) => e.stopPropagation()}>
         <button onClick={onClose} className="float-right text-zinc-500 hover:text-white" aria-label="Close">
           <X size={20} />
         </button>

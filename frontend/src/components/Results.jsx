@@ -8,9 +8,9 @@ const PersonLink = ({ name, onEntity, className = "" }) => (
 );
 
 const MovieCard = ({ m, idx, id, highlight, onEntity, onAsk }) => (
-  <div id={id} className={`card flex gap-4 p-3.5 transition ${highlight ? "border-rose-400/70 ring-2 ring-rose-400/40" : "hover:border-white/15"}`}>
+  <div id={id} className={`card flex gap-3 p-3 transition sm:gap-4 sm:p-3.5 ${highlight ? "border-rose-400/70 ring-2 ring-rose-400/40" : "hover:border-white/15"}`}>
     {m.poster ? (
-      <div className="relative h-36 w-24 shrink-0 overflow-hidden rounded-xl bg-ink-800">
+      <div className="relative h-32 w-[84px] shrink-0 sm:h-36 sm:w-24 overflow-hidden rounded-xl bg-ink-800">
         <img src={m.poster} alt={`${m.title} poster`} loading="lazy" className="h-full w-full object-cover" />
         <span className="absolute left-1.5 top-1.5 rounded bg-black/60 px-1.5 text-[10px] font-semibold text-white/90">{idx + 1}</span>
       </div>
@@ -90,7 +90,7 @@ const EntityRow = ({ e, idx, id, max, highlight, onEntity }) => {
         <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: TYPE_COLORS[e.kind] }} />
       )}
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-2">
+        <div className="flex min-w-0 items-baseline gap-2">
           {isPerson ? <PersonLink name={e.name} onEntity={onEntity} className="font-medium" /> : <span className="font-medium">{e.name}</span>}
           <span className="text-xs capitalize text-zinc-500">{e.kind}</span>
         </div>
@@ -109,7 +109,7 @@ const PathView = ({ results, onEntity, onAsk, plan }) => {
   if (!results.steps.length) return <div className="card p-6 text-zinc-400">No connection found in the graph.</div>;
   const hops = Math.floor(results.steps.length / 2);
   return (
-    <div className="card p-6">
+    <div className="card p-4 sm:p-6">
       <div className="label mb-4">Shortest path · {hops} hop{hops === 1 ? "" : "s"}</div>
       <div className="flex flex-wrap items-center gap-2">
         {results.steps.map((s, i) => (
@@ -162,7 +162,7 @@ export default function Results({ turnId, results, totals, plan, highlight, onEn
           {plan.retrieval !== "graph" ? " · ranked by semantic similarity" : ""}
         </div>
       )}
-      <div className={items[0].kind === "movie" ? "grid gap-3 md:grid-cols-2" : "grid gap-2 md:grid-cols-2"}>
+      <div className={items[0].kind === "movie" ? "grid grid-cols-1 gap-3 md:grid-cols-2" : "grid grid-cols-1 gap-2 md:grid-cols-2"}>
         {items.map((it, i) =>
           it.kind === "movie" ? (
             <MovieCard key={it.title} m={it} idx={i} id={`res-${turnId}-${i}`} highlight={highlight === i} onEntity={onEntity} onAsk={onAsk} />

@@ -40,13 +40,13 @@ export default function MetricsPanel() {
         <h1 className="text-3xl font-extrabold tracking-tight">Live metrics</h1>
         <p className="mt-2 text-sm text-zinc-400">From <code className="text-zinc-300">GET /api/metrics</code> since the server started {Math.round(m.uptimeSec / 60)} min ago. Refreshes every 5 s.</p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Queries" value={m.requests} sub={`${m.errors} errors`} />
         <Stat label="End-to-end p50" value={fmtMs(m.latencyMs.total?.p50)} sub={`p95 ${fmtMs(m.latencyMs.total?.p95)}`} />
         <Stat label="Cache hit rate" value={`${Math.round(m.cacheHitRate * 100)}%`} sub={`${m.cacheEntries} cached answers`} />
         <Stat label="LLM tokens" value={(m.llm.promptTokens + m.llm.completionTokens).toLocaleString()} sub={`${m.llm.calls} calls · ${m.llm.failures} failed · ${m.plannerFallbacks} rule fallbacks`} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="card p-5">
           <div className="label mb-4">Latency by stage (p50 / p95)</div>
           {stages.length ? (

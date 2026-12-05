@@ -43,7 +43,7 @@ export default function TraceView({ plan, trace }) {
   for (const k of Object.keys(planShown)) if (planShown[k] === null) delete planShown[k];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
       <div className="card p-5 lg:col-span-2">
         <div className="label mb-4">Pipeline · {fmtMs(total)} {trace.cacheHit && "· served from cache"}</div>
         <ol className="space-y-3.5">

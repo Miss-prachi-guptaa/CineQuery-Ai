@@ -60,14 +60,14 @@ export default function GraphView({ graph, onEntity }) {
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: TYPE_COLORS[k] }} /> {label}
           </span>
         ))}
-        <span className="ml-auto text-zinc-500">{data.nodes.length} nodes · {data.links.length} edges · drag, zoom, click a person</span>
+        <span className="ml-auto text-zinc-500">{data.nodes.length} nodes · {data.links.length} edges · <span className="hidden sm:inline">drag, zoom, </span>tap a person</span>
       </div>
-      <div ref={wrap} className="h-[480px] bg-[radial-gradient(circle_at_center,#14141f,#09090e)]">
+      <div ref={wrap} className="h-[360px] sm:h-[480px] bg-[radial-gradient(circle_at_center,#14141f,#09090e)]">
         <ForceGraph2D
           ref={fg}
           graphData={data}
           width={width}
-          height={480}
+          height={width < 640 ? 360 : 480}
           backgroundColor="rgba(0,0,0,0)"
           cooldownTicks={120}
           linkColor={(l) => (isLit(l.source.id ?? l.source) && isLit(l.target.id ?? l.target) ? (l.type === "PATH" ? "#f43f5e" : "rgba(255,255,255,0.18)") : "rgba(255,255,255,0.04)")}

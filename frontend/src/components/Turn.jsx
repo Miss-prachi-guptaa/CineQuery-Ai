@@ -48,7 +48,7 @@ export default function Turn({ turn, onAsk, onEntity }) {
     <article id={`turn-${turn.id}`} className="animate-rise scroll-mt-16 pt-8">
       <div className="flex items-start gap-3">
         {turn.followUp && <CornerDownRight size={18} className="mt-1.5 shrink-0 text-zinc-600" />}
-        <h2 className="text-2xl font-bold tracking-tight">{turn.query}</h2>
+        <h2 className="min-w-0 break-words text-xl font-bold tracking-tight sm:text-2xl">{turn.query}</h2>
       </div>
 
       {plan && (
@@ -68,7 +68,7 @@ export default function Turn({ turn, onAsk, onEntity }) {
         </div>
       )}
 
-      <div className="card mt-4 p-5">
+      <div className="card mt-4 p-4 sm:p-5">
         {turn.error ? (
           <div className="flex items-start gap-2 text-rose-300">
             <TriangleAlert size={18} className="mt-0.5 shrink-0" />
@@ -95,13 +95,13 @@ export default function Turn({ turn, onAsk, onEntity }) {
 
       {results && plan?.intent !== "out_of_scope" && (
         <div className="mt-5">
-          <div className="mb-3 flex items-center gap-1">
+          <div className="scrollbar-none -mx-4 mb-3 flex items-center gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             {[
               ["results", isPath ? "Connection" : `Results${totals?.total ? ` · ${totals.total.toLocaleString()}` : ""}`],
               ["graph", "Graph"],
               ["trace", "How it was answered"],
             ].map(([k, label]) => (
-              <button key={k} onClick={() => setTab(k)} className={`tab ${tab === k ? "tab-active" : ""}`}>
+              <button key={k} onClick={() => setTab(k)} className={`tab shrink-0 whitespace-nowrap ${tab === k ? "tab-active" : ""}`}>
                 {label}
               </button>
             ))}
