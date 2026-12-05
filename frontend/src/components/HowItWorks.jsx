@@ -49,9 +49,9 @@ export default function HowItWorks({ meta, onTry }) {
         </p>
       </div>
 
-      <div className="card p-6">
+      <div className="card p-4 sm:p-6">
         <div className="label mb-4">Offline · ingestion (npm run ingest → graph:insert → embed)</div>
-        <div className="grid items-center gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr]">
+        <div className="grid grid-cols-1 items-center gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr]">
           <Box title="movies.pdf" sub="Unstructured source document" />
           <Arrow />
           <Box title="Chunk + batch" sub="Split per movie, batches, parallel workers" />
@@ -65,9 +65,9 @@ export default function HowItWorks({ meta, onTry }) {
         </div>
       </div>
 
-      <div className="card p-6">
+      <div className="card p-4 sm:p-6">
         <div className="label mb-4">Online · one question</div>
-        <div className="grid items-stretch gap-2 md:grid-cols-[1fr_auto_1.2fr_auto_1.4fr_auto_1fr]">
+        <div className="grid grid-cols-1 items-stretch gap-2 md:grid-cols-[1fr_auto_1.2fr_auto_1.4fr_auto_1fr]">
           <Box title="Question + history" sub="“dark sci-fi by Villeneuve”" />
           <Arrow />
           <Box title="LLM planner" sub="Schema-aware prompt → JSON plan → validation, fuzzy entity resolution (“nolan” → Christopher Nolan)" tone="rose" />
@@ -84,7 +84,7 @@ export default function HowItWorks({ meta, onTry }) {
 
       <div>
         <div className="label mb-3">Design decisions</div>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {DECISIONS.map(([t, d]) => (
             <div key={t} className="card p-5">
               <div className="font-semibold">{t}</div>
@@ -94,11 +94,11 @@ export default function HowItWorks({ meta, onTry }) {
         </div>
       </div>
 
-      <div className="card p-6">
+      <div className="card p-4 sm:p-6">
         <div className="label mb-4">Evaluation · {evalData?.runs?.[0]?.n ?? "–"} golden questions (npm run eval)</div>
         {evalData?.runs?.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <div className="scrollbar-thin -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"><table className="w-full min-w-[520px] text-sm">
               <thead className="text-left text-xs text-zinc-500">
                 <tr>
                   <th className="py-2 pr-4 font-medium">Planner</th>
@@ -119,14 +119,14 @@ export default function HowItWorks({ meta, onTry }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
         ) : (
           <p className="text-sm text-zinc-500">No eval results yet. Run <code className="text-zinc-300">npm run eval</code> on the server.</p>
         )}
       </div>
 
-      <div className="card flex flex-wrap items-center gap-3 p-6">
+      <div className="card flex flex-wrap items-center gap-3 p-4 sm:p-6">
         <div className="mr-auto">
           <div className="font-semibold">See it on a real question</div>
           <div className="text-sm text-zinc-400">Then open the “How it was answered” tab.</div>

@@ -37,7 +37,7 @@ export default function Hero({ meta, onAsk, dataset, setDataset }) {
         </div>
       </div>
 
-      <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-12 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {STEPS.map(({ icon: Icon, title, body }) => (
           <div key={title} className="card p-5">
             <Icon size={18} className="text-rose-300" />
@@ -49,7 +49,7 @@ export default function Hero({ meta, onAsk, dataset, setDataset }) {
 
       <div className="mt-12">
         <div className="label mb-3">Try one · each shows a different capability</div>
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {(meta?.examples || []).map((ex) => (
             <button
               key={ex.q}

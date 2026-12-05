@@ -91,7 +91,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-clip">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-40 left-1/4 h-[520px] w-[520px] rounded-full bg-rose-600/10 blur-[140px]" />
         <div className="absolute top-1/3 -right-40 h-[480px] w-[480px] rounded-full bg-violet-600/10 blur-[140px]" />
@@ -99,7 +99,7 @@ export default function App() {
 
       <Header view={view} setView={setView} meta={meta} metaError={metaError} />
 
-      <main className="relative mx-auto max-w-6xl px-4 pb-40 sm:px-6">
+      <main className="relative mx-auto max-w-6xl px-4 pb-48 sm:px-6 sm:pb-40">
         {view === "search" && (
           <>
             {turns.length === 0 && <Hero meta={meta} onAsk={ask} dataset={dataset} setDataset={setDataset} />}
